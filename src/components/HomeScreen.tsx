@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { ExerciseId } from '../engine/types'
 import { formatDate, formatTime } from '../lib/history'
+import { useInstall } from '../lib/install'
 import type { SessionReport } from '../lib/report'
 
 interface ExerciseCard {
@@ -20,6 +21,7 @@ interface Props {
 export default function HomeScreen({ history, exercises, onStart, onOpen }: Props) {
   const [selected, setSelected] = useState<ExerciseId>('squat')
   const current = exercises.find((e) => e.id === selected)
+  const { canInstall, iosHint, install } = useInstall()
 
   return (
     <div className="home">
@@ -28,10 +30,23 @@ export default function HomeScreen({ history, exercises, onStart, onOpen }: Prop
           <span className="brand-mark">PT<span>IA</span></span>
           <span className="brand-name">Personal Trainer IA</span>
         </div>
-        <div className="chip-local">
-          <span className="dot" /> 100% no aparelho
+        <div className="home-actions">
+          {canInstall && (
+            <button type="button" className="install-btn" onClick={install}>
+              Instalar app
+            </button>
+          )}
+          <div className="chip-local">
+            <span className="dot" /> 100% no aparelho
+          </div>
         </div>
       </header>
+
+      {iosHint && (
+        <p className="install-hint">
+          No iPhone: toque em Compartilhar e depois em “Adicionar à Tela de Início” para usar como app.
+        </p>
+      )}
 
       <main className="home-main">
         <section className="hero">
