@@ -18,7 +18,7 @@ const CRC_TABLE = (() => {
     table[n] = c >>> 0
   }
   return table
-})
+})()
 
 function crc32(buf) {
   let c = 0xffffffff
@@ -45,13 +45,13 @@ function encodePng(size, rgba) {
   const ihdr = Buffer.alloc(13)
   ihdr.writeUInt32BE(size, 0)
   ihdr.writeUInt32BE(size, 4)
-  ihdr[8] = 8 // 8 bits per channel
+  ihdr[8] = 8 // 8 bits por canal
   ihdr[9] = 6 // RGBA
   return Buffer.concat([
     Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]),
     chunk('IHDR', ihdr),
     chunk('IDAT', deflateSync(raw, { level: 9 })),
-    chunk('IEND', Buffer.alloc(0))
+    chunk('IEND', Buffer.alloc(0)),
   ])
 }
 
@@ -74,7 +74,7 @@ function inRoundedSquare(x, y, radius) {
 }
 
 function render(size, { rounded }) {
-  const SS = 4 // samples per axis (antialiasing)
+  const SS = 4 // amostras por eixo (antisserrilhado)
   const buf = Buffer.alloc(size * size * 4)
   for (let py = 0; py < size; py++) {
     for (let px = 0; px < size; px++) {
@@ -105,6 +105,12 @@ function render(size, { rounded }) {
 const targets = [
   { file: 'icon-192.png', size: 192, rounded: true },
   { file: 'icon-512.png', size: 512, rounded: true },
-  // Maskable: fundo inteiro, desenho dentro da zona segura (80% da área central) entre os eixos horizontal e vertical, de forma que o canto do ícone não seja cortado pelo recorte do sistema operacional.
   { file: 'icon-maskable-512.png', size: 512, rounded: false },
-  // O iOS recorta o ícone automaticamente, então o fundo inteiro evita as bordas brancas e os cantos pretos que aparecem quando o ícone tem transparência nas bordas e é exatamente o que define o formato do app na tela inicial, distribuindo os elementos de forma equilibrada.
+  { file: 'apple-touch-icon-180.png', size: 180, rounded: false },
+]
+
+mkdirSync(OUT_DIR, { recursive: true })
+for (const { file, size, rounded } of targets) {
+  writeFileSync(resolve(OUT_DIR, file), render(size, { rounded }))
+  console.log(`ícone ${file} (${size}px)`)
+}
