@@ -9,7 +9,7 @@
     "preview": "vite preview --host 0.0.0.0",
     "test": "vitest run",
     "test:watch": "vitest",
-    "assets": "node scripts/copy-wasm.mjs"
+    "assets": "node scripts/copy-wasm.mjs && node scripts/make-icons.mjs"
   },
   "dependencies": {
     "@mediapipe/tasks-vision": "^0.10.14",
