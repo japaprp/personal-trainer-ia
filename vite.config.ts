@@ -14,5 +14,12 @@ export default defineConfig({
       .split(',')
       .filter(Boolean),
   },
-  preview: { host: '0.0.0.0', port: 3000 },
+  preview: {
+    host: '0.0.0.0',
+    port: 3000,
+    allowedHosts: ((globalThis as { process?: { env?: Record<string, string | undefined> } }).process?.env
+      ?.__VITE_ADDITIONAL_SERVER_ALLOWED_HOSTS ?? '')
+      .split(',')
+      .filter(Boolean),
+  },
 })
