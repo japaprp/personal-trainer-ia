@@ -63,6 +63,10 @@ export interface FrameMetrics {
   hipBack: number
   /** punho à frente do ombro, dividido pelo braço (positivo = à frente) */
   wristOverShoulder: number
+  /** cotovelo à frente do ombro, dividido pelo braço (positivo = à frente) */
+  elbowOverShoulder: number
+  /** punho acima do ombro, dividido pelo braço (positivo = acima) */
+  wristAboveShoulder: number
   /** punho à frente do tornozelo, dividido pela perna (positivo = à frente) */
   wristOverAnkle: number
   /** punho à frente do meio do pé, dividido pela perna (positivo = à frente) */
@@ -100,7 +104,13 @@ export interface RepEvaluation {
   warnIds: string[]
 }
 
-export type ExerciseId = 'squat' | 'deadlift' | 'pushpress'
+export type ExerciseId =
+  | 'squat'
+  | 'deadlift'
+  | 'pushpress'
+  | 'curl'
+  | 'lateralraise'
+  | 'dumbbellpress'
 
 export interface Quality {
   ok: boolean

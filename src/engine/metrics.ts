@@ -110,8 +110,8 @@ export function computeMetrics(frame: PoseFrame): FrameMetrics | null {
 
   const dWristY = wrist.y - shoulder.y
   const dWristX = wrist.x - shoulder.x
-  const armElevation =
-    (Math.atan2(Math.abs(dWristX), Math.max(1e-6, -dWristY)) * 180) / Math.PI
+  // 0 = braço para cima, 90 = braço na horizontal, 180 = braço pendurado.
+  const armElevation = (Math.atan2(Math.abs(dWristX), -dWristY) * 180) / Math.PI
 
   const facingFactor = forward
 
@@ -126,6 +126,8 @@ export function computeMetrics(frame: PoseFrame): FrameMetrics | null {
     barHeight: (ankle.y - wrist.y) / legLen,
     hipHeight: (ankle.y - hip.y) / legLen,
     wristOverShoulder: ((wrist.x - shoulder.x) * facingFactor) / armLen,
+    elbowOverShoulder: ((elbow.x - shoulder.x) * facingFactor) / armLen,
+    wristAboveShoulder: (shoulder.y - wrist.y) / armLen,
     hipBack: ((ankle.x - hip.x) * facingFactor) / legLen,
     wristOverAnkle: ((wrist.x - ankle.x) * facingFactor) / legLen,
     wristOverMidfoot: ((wrist.x - midfootX) * facingFactor) / legLen,
