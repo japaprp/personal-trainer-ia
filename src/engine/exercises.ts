@@ -28,6 +28,10 @@ export interface ExerciseSpec {
   checks: CheckSpec[]
   /** ponto do corpo usado no mini gráfico de altura */
   tracked: 'hip' | 'wrist'
+  /** título do mini gráfico de altura */
+  sparkLabel: string
+  /** fase do movimento medida pelo tempo (mostrada no relatório) */
+  tempoPhase: 'descida' | 'subida'
 }
 
 export interface RepContext {
@@ -56,6 +60,8 @@ export const EXERCISES: Record<ExerciseId, ExerciseSpec> = {
     howTo: 'Fique de lado para o celular, pés na largura dos ombros. Desça até a coxa passar da paralela e suba.',
     phases: ['EM PÉ', 'DESCIDA', 'FUNDO', 'SUBIDA', 'TRAVADO'],
     tracked: 'hip',
+    sparkLabel: 'ALTURA DO QUADRIL',
+    tempoPhase: 'descida',
     checks: [
       {
         id: 'depth',
@@ -108,6 +114,8 @@ export const EXERCISES: Record<ExerciseId, ExerciseSpec> = {
     howTo: 'Fique de lado para o celular, barra sobre o meio do pé. Empurre o chão e termine com o quadril estendido.',
     phases: ['CHÃO', 'PUXADA', 'TRAVAMENTO', 'DESCIDA'],
     tracked: 'wrist',
+    sparkLabel: 'ALTURA DA BARRA',
+    tempoPhase: 'subida',
     checks: [
       {
         id: 'hipStart',
@@ -160,6 +168,8 @@ export const EXERCISES: Record<ExerciseId, ExerciseSpec> = {
     howTo: 'Fique de lado para o celular, barra nos ombros. Faça um dip curto, empurre o chão e trave o braço acima da cabeça.',
     phases: ['RACK', 'DIP', 'IMPULSO', 'TRAVAMENTO', 'DESCIDA'],
     tracked: 'wrist',
+    sparkLabel: 'ALTURA DA BARRA',
+    tempoPhase: 'subida',
     checks: [
       {
         id: 'dip',
@@ -195,6 +205,150 @@ export const EXERCISES: Record<ExerciseId, ExerciseSpec> = {
         weight: 15,
         reference: 'Tronco ≤ 15° da vertical no topo, sem arquear a lombar. Ref.: sem hiperextensão.',
         cue: 'não joga o tronco',
+      },
+    ],
+  },
+  curl: {
+    id: 'curl',
+    name: 'Rosca bíceps',
+    tagline: 'Braço · halteres, de pé',
+    howTo:
+      'Um halter em cada mão, palma para frente. Fique de lado para o celular. Suba só o antebraço, sem balançar o tronco, e desça até esticar o braço.',
+    phases: ['BRAÇO ESTICADO', 'SUBIDA', 'ENCOLHIDO', 'DESCIDA'],
+    tracked: 'wrist',
+    sparkLabel: 'ALTURA DO PUNHO',
+    tempoPhase: 'subida',
+    checks: [
+      {
+        id: 'range',
+        label: 'Amplitude',
+        weight: 30,
+        reference: 'Cotovelo ≤ 60° no topo, com o halter perto do ombro. Ref.: rosca completa, ACSM.',
+        cue: 'encolhe mais o braço',
+      },
+      {
+        id: 'bottom',
+        label: 'Braço esticado no fim',
+        weight: 20,
+        reference: 'Cotovelo ≥ 150° no fim da rep. Ref.: amplitude completa para o bíceps.',
+        cue: 'desce até esticar',
+      },
+      {
+        id: 'elbowFixed',
+        label: 'Cotovelo parado',
+        weight: 15,
+        reference: 'Cotovelo a no máximo 25% do braço à frente do ombro. Ref.: sem balançar o braço.',
+        cue: 'cotovelo parado',
+      },
+      {
+        id: 'torso',
+        label: 'Tronco firme',
+        weight: 20,
+        reference: 'Tronco ≤ 15° da vertical durante a rep. Ref.: sem usar impulso do corpo.',
+        cue: 'levanta o peito',
+      },
+      {
+        id: 'tempo',
+        label: 'Tempo de subida',
+        weight: 15,
+        reference: 'Subida entre 0,6 e 2,5 s. Ref.: fase concêntrica controlada.',
+        cue: 'sobe controlado',
+      },
+    ],
+  },
+  lateralraise: {
+    id: 'lateralraise',
+    name: 'Elevação lateral',
+    tagline: 'Ombro · halteres, de frente',
+    howTo:
+      'Fique de frente para o celular, um halter em cada mão ao lado do corpo. Suba os braços para os lados até a linha do ombro e desça devagar.',
+    phases: ['BRAÇOS EMBAIXO', 'SUBIDA', 'NA LINHA DO OMBRO', 'DESCIDA'],
+    tracked: 'wrist',
+    sparkLabel: 'ALTURA DO PUNHO',
+    tempoPhase: 'subida',
+    checks: [
+      {
+        id: 'height',
+        label: 'Altura do braço',
+        weight: 30,
+        reference: 'Braço na horizontal ou logo acima: punho entre 80° e 100° do ombro. Ref.: elevação lateral clássica.',
+        cue: 'sobe até o ombro',
+      },
+      {
+        id: 'aboveShoulder',
+        label: 'Não passa do ombro',
+        weight: 10,
+        reference: 'Braço não sobe acima da cabeça (≥ 35° do ombro). Ref.: evitar impacto no ombro.',
+        cue: 'não passa do ombro',
+      },
+      {
+        id: 'elbow',
+        label: 'Cotovelo leve',
+        weight: 20,
+        reference: 'Cotovelo entre 130° e 175° no topo. Ref.: leve dobra, sem travar o braço.',
+        cue: 'relaxa o cotovelo',
+      },
+      {
+        id: 'torso',
+        label: 'Tronco firme',
+        weight: 20,
+        reference: 'Tronco ≤ 12° da vertical. Ref.: sem jogar o corpo para trás.',
+        cue: 'tronco firme',
+      },
+      {
+        id: 'tempo',
+        label: 'Tempo de subida',
+        weight: 20,
+        reference: 'Subida entre 0,8 e 3,0 s. Ref.: fase concêntrica controlada.',
+        cue: 'sobe controlado',
+      },
+    ],
+  },
+  dumbbellpress: {
+    id: 'dumbbellpress',
+    name: 'Desenvolvimento com halteres',
+    tagline: 'Ombro · halteres, de pé ou sentado',
+    howTo:
+      'Fique de frente ou três quartos para o celular, um halter em cada mão na altura da orelha. Empurre para cima até esticar os braços e desça devagar.',
+    phases: ['NA ORELHA', 'SUBIDA', 'BRAÇO ESTICADO', 'DESCIDA'],
+    tracked: 'wrist',
+    sparkLabel: 'ALTURA DO PUNHO',
+    tempoPhase: 'subida',
+    checks: [
+      {
+        id: 'startDepth',
+        label: 'Descida completa',
+        weight: 25,
+        reference: 'Punho até 0,45 braço acima do ombro no ponto baixo (halter na orelha). Ref.: amplitude do desenvolvimento.',
+        cue: 'desce mais o halter',
+      },
+      {
+        id: 'lockout',
+        label: 'Braço esticado no topo',
+        weight: 30,
+        reference: 'Punho ≥ 1,15 braço acima do ombro no topo. Ref.: extensão completa sem travar com dor.',
+        cue: 'estica o braço',
+      },
+      {
+        id: 'vertical',
+        label: 'Braço na vertical',
+        weight: 20,
+        reference: 'Punho a no máximo 25% do braço à frente do ombro. Ref.: halter sobre o ombro.',
+        cue: 'braço na vertical',
+      },
+      {
+        id: 'torso',
+        label: 'Tronco firme',
+        weight: 15,
+        reference: 'Tronco ≤ 15° da vertical no topo, sem arquear a lombar. Ref.: sem hiperextensão.',
+        cue: 'não joga o tronco',
+      },
+      {
+        id: 'tempo',
+        label: 'Tempo de subida',
+        weight: 10,
+        reference: 'Subida entre 0,5 e 2,5 s. Ref.: fase concêntrica controlada.',
+        cue: 'sobe controlado',
       },
     ],
   },
@@ -340,10 +494,124 @@ function pushPressChecks(ctx: RepContext): CheckOutcome[] {
   ]
 }
 
+/** Faixa com margem: ok dentro da faixa, "no limite" dentro da margem. */
+function band(v: number, okMin: number, okMax: number, warnMin: number, warnMax: number): CheckStatus {
+  if (v >= okMin && v <= okMax) return 'ok'
+  if (v >= warnMin && v <= warnMax) return 'warn'
+  return 'error'
+}
+
+/**
+ * Rosca bíceps — faixas:
+ * - Amplitude: cotovelo ≤ 60° no topo é ok; ≤ 78° é limite.
+ * - Braço esticado: cotovelo ≥ 150° no fim é ok; ≥ 140° é limite.
+ * - Cotovelo parado: cotovelo a ≤ 25% do braço à frente do ombro é ok; ≤ 45% limite.
+ * - Tronco: ≤ 15° é ok; ≤ 25° limite. Subida: 0,6–2,5 s ok; 0,4–3,5 s limite.
+ */
+function curlChecks(ctx: RepContext): CheckOutcome[] {
+  const minElbow = Math.min(...ctx.samples.map((s) => s.m.elbowAngle))
+  const maxTorso = Math.max(...ctx.samples.map((s) => s.m.torsoLean))
+  const elbowDrift = Math.max(...ctx.samples.map((s) => Math.abs(s.m.elbowOverShoulder)))
+
+  const range: CheckStatus = minElbow <= 60 ? 'ok' : minElbow <= 78 ? 'warn' : 'error'
+  const bottom: CheckStatus = !ctx.final
+    ? 'pending'
+    : ctx.end.m.elbowAngle >= 150
+      ? 'ok'
+      : ctx.end.m.elbowAngle >= 140
+        ? 'warn'
+        : 'error'
+  const elbowFixed: CheckStatus = elbowDrift <= 0.25 ? 'ok' : elbowDrift <= 0.45 ? 'warn' : 'error'
+  const torso: CheckStatus = maxTorso <= 15 ? 'ok' : maxTorso <= 25 ? 'warn' : 'error'
+  const tempo: CheckStatus = !ctx.final ? 'pending' : band(ctx.loweringS, 0.6, 2.5, 0.4, 3.5)
+
+  return [
+    outcome('range', range, deg(minElbow)),
+    outcome('bottom', bottom, deg(ctx.end.m.elbowAngle)),
+    outcome('elbowFixed', elbowFixed, pct(elbowDrift)),
+    outcome('torso', torso, deg(maxTorso)),
+    outcome('tempo', tempo, `${round(ctx.loweringS, 1)} s`),
+  ]
+}
+
+/**
+ * Elevação lateral — faixas:
+ * - Altura: braço na horizontal ou logo acima (armElevation ≤ 100°) é ok; ≤ 115° limite.
+ * - Não passa do ombro: armElevation ≥ 35° é ok; ≥ 20° limite.
+ * - Cotovelo leve: 130–175° é ok; 120–180° limite.
+ * - Tronco: ≤ 12° é ok; ≤ 20° limite. Subida: 0,8–3,0 s ok.
+ */
+function lateralRaiseChecks(ctx: RepContext): CheckOutcome[] {
+  const peak = ctx.peak.m
+  const maxTorso = Math.max(...ctx.samples.map((s) => s.m.torsoLean))
+
+  const height: CheckStatus = peak.armElevation <= 100 ? 'ok' : peak.armElevation <= 115 ? 'warn' : 'error'
+  const aboveShoulder: CheckStatus =
+    peak.armElevation >= 35 ? 'ok' : peak.armElevation >= 20 ? 'warn' : 'error'
+  const elbow: CheckStatus = band(peak.elbowAngle, 130, 175, 120, 180)
+  const torso: CheckStatus = maxTorso <= 12 ? 'ok' : maxTorso <= 20 ? 'warn' : 'error'
+  const tempo: CheckStatus = !ctx.final ? 'pending' : band(ctx.loweringS, 0.8, 3, 0.6, 4)
+
+  return [
+    outcome('height', height, deg(peak.armElevation)),
+    outcome('aboveShoulder', aboveShoulder, deg(peak.armElevation)),
+    outcome('elbow', elbow, deg(peak.elbowAngle)),
+    outcome('torso', torso, deg(maxTorso)),
+    outcome('tempo', tempo, `${round(ctx.loweringS, 1)} s`),
+  ]
+}
+
+/**
+ * Desenvolvimento com halteres — faixas (altura do punho sobre o ombro, em
+ * comprimentos de braço):
+ * - Descida: punho a ≤ 0,45 braço acima do ombro é ok; ≤ 0,70 limite.
+ * - Travamento: punho a ≥ 1,15 braço acima do ombro é ok; ≥ 0,95 limite.
+ * - Vertical: punho a ≤ 25% do braço à frente do ombro é ok; ≤ 40% limite.
+ * - Tronco: ≤ 15° é ok; ≤ 25° limite. Subida: 0,5–2,5 s ok.
+ */
+function dumbbellPressChecks(ctx: RepContext): CheckOutcome[] {
+  const minWrist = Math.min(...ctx.samples.map((s) => s.m.wristAboveShoulder))
+  const peak = ctx.peak.m
+
+  const startDepth: CheckStatus = !ctx.final && ctx.samples.length < 6
+    ? 'pending'
+    : minWrist <= 0.45
+      ? 'ok'
+      : minWrist <= 0.7
+        ? 'warn'
+        : 'error'
+  const lockout: CheckStatus = !ctx.final && peak.wristAboveShoulder < 0.95
+    ? 'pending'
+    : peak.wristAboveShoulder >= 1.15
+      ? 'ok'
+      : peak.wristAboveShoulder >= 0.95
+        ? 'warn'
+        : 'error'
+  const vertical: CheckStatus =
+    Math.abs(peak.wristOverShoulder) <= 0.25
+      ? 'ok'
+      : Math.abs(peak.wristOverShoulder) <= 0.4
+        ? 'warn'
+        : 'error'
+  const torso: CheckStatus = statusFor(peak.torsoLean, 15, 25)
+  const tempo: CheckStatus = !ctx.final ? 'pending' : band(ctx.loweringS, 0.5, 2.5, 0.35, 3.5)
+
+  return [
+    outcome('startDepth', startDepth, `${round(minWrist, 2)}× braço`),
+    outcome('lockout', lockout, `${round(peak.wristAboveShoulder, 2)}× braço`),
+    outcome('vertical', vertical, pct(Math.abs(peak.wristOverShoulder))),
+    outcome('torso', torso, deg(peak.torsoLean)),
+    outcome('tempo', tempo, `${round(ctx.loweringS, 1)} s`),
+  ]
+}
+
 const EVALUATORS: Record<ExerciseId, (ctx: RepContext) => CheckOutcome[]> = {
   squat: squatChecks,
   deadlift: deadliftChecks,
   pushpress: pushPressChecks,
+  curl: curlChecks,
+  lateralraise: lateralRaiseChecks,
+  dumbbellpress: dumbbellPressChecks,
 }
 
 export function scoreFromChecks(checks: CheckResult[], spec: ExerciseSpec): number {
@@ -396,6 +664,24 @@ export function evaluateRep(
 export function variantOf(exercise: ExerciseId, reps: RepEvaluation[]): string {
   if (reps.length === 0) return '—'
   const avg = (fn: (r: RepEvaluation) => number) => reps.reduce((s, r) => s + fn(r), 0) / reps.length
+  const valueOf = (r: RepEvaluation, id: string): number => {
+    const c = r.checks.find((x) => x.id === id)
+    return c ? parseFloat(c.value.replace(',', '.')) : 0
+  }
+  if (exercise === 'curl') {
+    const range = avg((r) => valueOf(r, 'range'))
+    if (range <= 60) return 'Rosca completa (halter no ombro)'
+    if (range <= 78) return 'Rosca na metade'
+    return 'Rosca curta'
+  }
+  if (exercise === 'lateralraise') {
+    const height = avg((r) => valueOf(r, 'height'))
+    return height <= 100 ? 'Elevação até a linha do ombro' : 'Elevação parcial'
+  }
+  if (exercise === 'dumbbellpress') {
+    const lockout = avg((r) => valueOf(r, 'lockout'))
+    return lockout >= 1.15 ? 'Desenvolvimento com braço esticado' : 'Desenvolvimento com braço dobrado'
+  }
   if (exercise === 'squat') {
     const depth = avg((r) => r.minKneeAngle)
     if (depth <= 85) return 'Agachamento completo (abaixo da paralela)'
