@@ -21,6 +21,13 @@ const EXERCISE_SLUG: Record<string, string> = {
   curl: 'rosca-biceps',
   lateralraise: 'elevacao-lateral',
   dumbbellpress: 'desenvolvimento-halteres',
+  hammercurl: 'rosca-martelo',
+  frontraise: 'elevacao-frontal',
+  uprightrow: 'remada-alta',
+  overheadtriceps: 'triceps-acima-cabeca',
+  militarypress: 'desenvolvimento-militar',
+  lunge: 'afundo',
+  kettlebellswing: 'balanco-kettlebell',
 }
 
 const FALLBACK_MESSAGE =
