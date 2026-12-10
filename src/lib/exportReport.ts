@@ -18,6 +18,9 @@ const EXERCISE_SLUG: Record<string, string> = {
   squat: 'agachamento',
   deadlift: 'levantamento-terra',
   pushpress: 'push-press',
+  curl: 'rosca-biceps',
+  lateralraise: 'elevacao-lateral',
+  dumbbellpress: 'desenvolvimento-halteres',
 }
 
 const FALLBACK_MESSAGE =
