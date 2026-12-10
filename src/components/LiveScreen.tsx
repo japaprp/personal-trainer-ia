@@ -23,7 +23,17 @@ function num(value: number, digits: number): string {
 
 export default function LiveScreen({ exercise, onExit, onFinish }: Props) {
   const spec = EXERCISES[exercise]
-  const isArm = exercise === 'curl' || exercise === 'lateralraise' || exercise === 'dumbbellpress'
+  const isArm = [
+    'curl',
+    'lateralraise',
+    'dumbbellpress',
+    'hammercurl',
+    'frontraise',
+    'uprightrow',
+    'overheadtriceps',
+    'militarypress',
+  ].includes(exercise)
+  const isKnee = exercise === 'squat' || exercise === 'lunge'
   const [engine] = useState(() => new WorkoutEngine(exercise))
   const [speaker] = useState(() => new VoiceCoach())
   const [ui, setUi] = useState<EngineUpdate | null>(null)
@@ -375,7 +385,7 @@ export default function LiveScreen({ exercise, onExit, onFinish }: Props) {
           </div>
           <div className="metric">
             <span className="label">
-              {exercise === 'squat' ? 'DESCIDA' : isArm ? 'SUBIDA' : 'PUXADA / IMPULSO'}
+              {isKnee ? 'DESCIDA' : isArm ? 'SUBIDA' : 'PUXADA / IMPULSO'}
             </span>
             <strong>
               {ui ? num(ui.activeTimings.loweringS, 1) : '0,0'}
@@ -384,7 +394,7 @@ export default function LiveScreen({ exercise, onExit, onFinish }: Props) {
           </div>
           <div className="metric">
             <span className="label">
-              {exercise === 'squat' ? 'SUBIDA' : isArm ? 'DESCIDA' : 'RETORNO'}
+              {isKnee ? 'SUBIDA' : isArm ? 'DESCIDA' : 'RETORNO'}
             </span>
             <strong>
               {ui ? num(ui.activeTimings.raisingS, 1) : '0,0'}
