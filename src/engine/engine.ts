@@ -30,9 +30,32 @@ type Mode =
   | 'lift'
   | 'return'
 
-/** Exercícios com halteres: contam pelo braço, sem barra no chão. */
+/** Exercícios de pé que contam pelo braço (halteres, barra ou peso livre). */
+const ARM_EXERCISES: ExerciseId[] = [
+  'curl',
+  'lateralraise',
+  'dumbbellpress',
+  'hammercurl',
+  'frontraise',
+  'uprightrow',
+  'overheadtriceps',
+  'militarypress',
+]
+
+/** Exercícios com o joelho como medida principal (agachamento e afundo). */
+const KNEE_EXERCISES: ExerciseId[] = ['squat', 'lunge']
+
 function isArmExercise(exercise: ExerciseId): boolean {
-  return exercise === 'curl' || exercise === 'lateralraise' || exercise === 'dumbbellpress'
+  return ARM_EXERCISES.includes(exercise)
+}
+
+function isKneeExercise(exercise: ExerciseId): boolean {
+  return KNEE_EXERCISES.includes(exercise)
+}
+
+/** Balanceio com kettlebell: sobe e desce o peso, como o terra. */
+function isHingeExercise(exercise: ExerciseId): boolean {
+  return exercise === 'deadlift' || exercise === 'kettlebellswing'
 }
 
 /**
@@ -44,8 +67,11 @@ function isArmExercise(exercise: ExerciseId): boolean {
  *   braço levantado, porque ombro e punho ficam do mesmo lado do cotovelo.
  */
 function armProgress(exercise: ExerciseId, m: FrameMetrics): number {
-  if (exercise === 'curl') return clamp((158 - m.elbowAngle) / 108, 0, 1)
-  if (exercise === 'lateralraise') return clamp((180 - m.armElevation) / 90, 0, 1)
+  if (exercise === 'curl' || exercise === 'hammercurl') return clamp((158 - m.elbowAngle) / 108, 0, 1)
+  if (exercise === 'lateralraise' || exercise === 'frontraise') return clamp((180 - m.armElevation) / 90, 0, 1)
+  if (exercise === 'uprightrow') return clamp((m.wristAboveShoulder + 0.35) / 0.55, 0, 1)
+  // Tríceps acima da cabeça: começa dobrado (~90°) e termina esticado (~175°).
+  if (exercise === 'overheadtriceps') return clamp((m.elbowAngle - 90) / 85, 0, 1)
   return clamp((m.wristAboveShoulder - 0.2) / 1.15, 0, 1)
 }
 
@@ -74,7 +100,7 @@ function pushCapped<T>(arr: T[], item: T, max: number): void {
 }
 
 function peakSpeedOf(samples: RepSample[], exercise: ExerciseId): number {
-  const key: 'hipHeight' | 'barHeight' = exercise === 'squat' ? 'hipHeight' : 'barHeight'
+  const key: 'hipHeight' | 'barHeight' = isKneeExercise(exercise) ? 'hipHeight' : 'barHeight'
   let best = 0
   for (let i = 2; i < samples.length; i++) {
     const a = samples[i - 2]
@@ -92,7 +118,7 @@ function makeContext(samples: RepSample[], peakIndex: number, exercise: Exercise
   // No terra e no push press a repetição começa no ponto mais baixo da barra
   // (chão/rack). O buffer inclui frames anteriores, então o início é o mínimo.
   const start =
-    exercise === 'squat'
+    isKneeExercise(exercise)
       ? // último frame ainda em pé antes de chegar ao fundo
         samples
           .slice(0, Math.max(1, peakIndex))
@@ -144,8 +170,8 @@ export class WorkoutEngine {
 
   /** Modo de espera (sem repetição em andamento) de cada exercício. */
   private restMode(): Mode {
-    if (this.exercise === 'squat') return 'idle'
-    if (this.exercise === 'deadlift') return 'floor'
+    if (isKneeExercise(this.exercise)) return 'idle'
+    if (isHingeExercise(this.exercise)) return 'floor'
     if (this.exercise === 'pushpress') return 'rack'
     return 'start'
   }
@@ -234,15 +260,15 @@ export class WorkoutEngine {
     }
     this.lastGoodT = t
     pushCapped(this.preroll, sample, PREROLL)
-    const height = this.exercise === 'squat' ? m.hipHeight : m.barHeight
+    const height = isKneeExercise(this.exercise) ? m.hipHeight : m.barHeight
     this.spark.push(height)
     if (this.spark.length > 140) this.spark.shift()
 
     let newRep: RepEvaluation | null = null
     let cue: string | null = null
 
-    if (this.exercise === 'squat') cue = this.feedSquat(m, sample)
-    else if (this.exercise === 'deadlift') cue = this.feedPress(m, sample, 'deadlift')
+    if (isKneeExercise(this.exercise)) cue = this.feedSquat(m, sample)
+    else if (isHingeExercise(this.exercise)) cue = this.feedPress(m, sample, 'deadlift')
     else if (this.exercise === 'pushpress') cue = this.feedPress(m, sample, 'pushpress')
     else cue = this.feedArm(m, sample)
 
@@ -401,6 +427,13 @@ export class WorkoutEngine {
   }
 
   private pressCue(m: FrameMetrics, t: number, exercise: 'deadlift' | 'pushpress', atTop: boolean): string | null {
+    if (this.exercise === 'kettlebellswing') {
+      if (m.hipAngle > 145) return this.tryCue('joga o quadril para trás', 'hinge', t)
+      if (m.torsoLean > 55) return this.tryCue('levanta o peito', 'back', t)
+      if (atTop && (m.hipAngle < 165 || m.torsoLean > 22)) return this.tryCue('estica o quadril', 'drive', t)
+      if (atTop && m.elbowAngle < 150) return this.tryCue('estica o braço', 'arms', t)
+      return null
+    }
     if (exercise === 'deadlift') {
       const progress = Math.max(0, m.barHeight - this.startBar)
       if (progress < 0.18) {
@@ -485,22 +518,46 @@ export class WorkoutEngine {
 
   /** Progresso em que o braço conta como de volta à posição de saída. */
   private armBottomP(): number {
-    if (this.exercise === 'curl') return 0.06
-    if (this.exercise === 'lateralraise') return 0.15
+    if (this.exercise === 'curl' || this.exercise === 'hammercurl') return 0.06
+    if (this.exercise === 'lateralraise' || this.exercise === 'frontraise') return 0.15
+    if (this.exercise === 'uprightrow') return 0.08
     return 0.1
   }
 
   private armCue(m: FrameMetrics, t: number, atTop: boolean): string | null {
-    if (this.exercise === 'curl') {
+    if (this.exercise === 'curl' || this.exercise === 'hammercurl') {
       if (m.torsoLean > 20) return this.tryCue('levanta o peito', 'torso', t)
       if (Math.abs(m.elbowOverShoulder) > 0.4) return this.tryCue('cotovelo parado', 'elbow', t)
       if (atTop && m.elbowAngle > 72) return this.tryCue('encolhe mais o braço', 'range', t)
       return null
     }
-    if (this.exercise === 'lateralraise') {
+    if (this.exercise === 'lateralraise' || this.exercise === 'frontraise') {
       if (m.torsoLean > 18) return this.tryCue('tronco firme', 'torso', t)
       if (atTop && m.armElevation > 108) return this.tryCue('sobe até o ombro', 'height', t)
-      if (atTop && m.armElevation < 35) return this.tryCue('não passa do ombro', 'above', t)
+      if (this.exercise === 'frontraise') {
+        if (atTop && m.wristOverShoulder < 0.2) return this.tryCue('sobe pela frente', 'forward', t)
+      } else if (atTop && m.armElevation < 35) {
+        return this.tryCue('não passa do ombro', 'above', t)
+      }
+      return null
+    }
+    if (this.exercise === 'uprightrow') {
+      if (m.torsoLean > 18) return this.tryCue('tronco firme', 'torso', t)
+      if (atTop && Math.abs(m.wristOverShoulder) > 0.4) return this.tryCue('halter perto do corpo', 'close', t)
+      if (atTop && m.wristAboveShoulder > 0.45) return this.tryCue('puxa até o peito', 'height', t)
+      return null
+    }
+    if (this.exercise === 'overheadtriceps') {
+      if (m.torsoLean > 18) return this.tryCue('tronco firme', 'torso', t)
+      if (Math.abs(m.elbowOverShoulder) > 0.5) return this.tryCue('cotovelo parado', 'elbow', t)
+      if (atTop && m.elbowAngle < 158) return this.tryCue('estica o braço', 'lockout', t)
+      return null
+    }
+    if (this.exercise === 'militarypress') {
+      if (m.torsoLean > 18) return this.tryCue('não joga o tronco', 'torso', t)
+      if (m.kneeAngle < 158) return this.tryCue('não dobra a perna', 'knee', t)
+      if (atTop && m.wristAboveShoulder < 1) return this.tryCue('estica o braço', 'lockout', t)
+      if (atTop && Math.abs(m.wristOverShoulder) > 0.3) return this.tryCue('braço na vertical', 'vertical', t)
       return null
     }
     if (m.torsoLean > 22) return this.tryCue('não joga o tronco', 'torso', t)
@@ -511,10 +568,10 @@ export class WorkoutEngine {
 
   private update(m: FrameMetrics, cue: string | null, newRep: RepEvaluation | null = null): EngineUpdate {
     const active = this.provisional(false)
-    const base = this.exercise === 'deadlift' ? this.floorRef : this.rackRef
+    const base = isHingeExercise(this.exercise) ? this.floorRef : this.rackRef
     const top = Number.isFinite(base) && this.repMaxBar > base + 0.05 ? this.repMaxBar : base + 0.3
     const progress =
-      this.exercise === 'squat'
+      isKneeExercise(this.exercise)
         ? clamp((152 - m.kneeAngle) / 62, 0, 1)
         : isArmExercise(this.exercise)
           ? this.buffer.length > 0
