@@ -14,7 +14,40 @@ const CUE_MIN_INTERVAL_MS = 1500
 const CUE_SAME_KEY_MS = 4000
 const PREROLL = 18
 
-type Mode = 'idle' | 'down' | 'up' | 'floor' | 'pull' | 'lockout' | 'lower' | 'rack' | 'dip' | 'drive' | 'top'
+type Mode =
+  | 'idle'
+  | 'down'
+  | 'up'
+  | 'floor'
+  | 'pull'
+  | 'lockout'
+  | 'lower'
+  | 'rack'
+  | 'dip'
+  | 'drive'
+  | 'top'
+  | 'start'
+  | 'lift'
+  | 'return'
+
+/** Exercícios com halteres: contam pelo braço, sem barra no chão. */
+function isArmExercise(exercise: ExerciseId): boolean {
+  return exercise === 'curl' || exercise === 'lateralraise' || exercise === 'dumbbellpress'
+}
+
+/**
+ * Progresso da repetição no braço, de 0 (posição de saída) a 1 (topo).
+ * - Rosca: cotovelo esticado a encolhido.
+ * - Elevação lateral: braço embaixo a braço na horizontal.
+ * - Desenvolvimento: halter na orelha a braço esticado acima da cabeça.
+ *   Usa a altura do punho sobre o ombro: o ângulo do cotovelo não serve para
+ *   braço levantado, porque ombro e punho ficam do mesmo lado do cotovelo.
+ */
+function armProgress(exercise: ExerciseId, m: FrameMetrics): number {
+  if (exercise === 'curl') return clamp((158 - m.elbowAngle) / 108, 0, 1)
+  if (exercise === 'lateralraise') return clamp((180 - m.armElevation) / 90, 0, 1)
+  return clamp((m.wristAboveShoulder - 0.2) / 1.15, 0, 1)
+}
 
 export interface EngineUpdate {
   phaseIndex: number
@@ -106,7 +139,15 @@ export class WorkoutEngine {
   constructor(exercise: ExerciseId) {
     this.exercise = exercise
     this.spec = EXERCISES[exercise]
-    this.mode = exercise === 'squat' ? 'idle' : exercise === 'deadlift' ? 'floor' : 'rack'
+    this.mode = this.restMode()
+  }
+
+  /** Modo de espera (sem repetição em andamento) de cada exercício. */
+  private restMode(): Mode {
+    if (this.exercise === 'squat') return 'idle'
+    if (this.exercise === 'deadlift') return 'floor'
+    if (this.exercise === 'pushpress') return 'rack'
+    return 'start'
   }
 
   reset(): void {
@@ -119,7 +160,7 @@ export class WorkoutEngine {
     this.lastCueAt = -Infinity
     this.cueKeyAt = {}
     this.phaseIndex = 0
-    this.mode = this.exercise === 'squat' ? 'idle' : this.exercise === 'deadlift' ? 'floor' : 'rack'
+    this.mode = this.restMode()
   }
 
   private provisional(final = false): RepEvaluation | null {
@@ -187,8 +228,7 @@ export class WorkoutEngine {
       // Sem corpo inteiro no quadro: não mede, e descarta repetição em andamento longa.
       if (this.buffer.length > 0 && t - this.lastGoodT > 1500) {
         this.resetBuffer()
-        if (this.exercise === 'squat') this.mode = 'idle'
-        else this.mode = this.exercise === 'deadlift' ? 'floor' : 'rack'
+        this.mode = this.restMode()
       }
       return this.update(m, null)
     }
@@ -203,7 +243,8 @@ export class WorkoutEngine {
 
     if (this.exercise === 'squat') cue = this.feedSquat(m, sample)
     else if (this.exercise === 'deadlift') cue = this.feedPress(m, sample, 'deadlift')
-    else cue = this.feedPress(m, sample, 'pushpress')
+    else if (this.exercise === 'pushpress') cue = this.feedPress(m, sample, 'pushpress')
+    else cue = this.feedArm(m, sample)
 
     newRep = this.justFinished
     if (newRep) this.phaseHoldUntil = t + 1200
@@ -384,6 +425,90 @@ export class WorkoutEngine {
     return null
   }
 
+  /**
+   * Detector dos exercícios com halteres. Usa um progresso de 0 a 1 que sobe
+   * na subida e desce na volta. A rep conta quando o braço volta à saída.
+   */
+  private feedArm(m: FrameMetrics, sample: RepSample): string | null {
+    const p = armProgress(this.exercise, m)
+
+    if (this.mode !== 'lift' && this.mode !== 'top' && this.mode !== 'return') {
+      this.mode = 'start'
+      this.phaseIndex = 0
+      if (p > 0.2) {
+        this.mode = 'lift'
+        this.buffer = [...this.preroll]
+        this.repStartT = sample.t
+        this.peakIndex = this.buffer.length - 1
+        this.phaseIndex = 1
+      }
+      return null
+    }
+
+    this.buffer.push(sample)
+    const peakP = armProgress(this.exercise, this.buffer[this.peakIndex].m)
+    if (p > peakP) this.peakIndex = this.buffer.length - 1
+
+    if (this.mode === 'lift') {
+      this.phaseIndex = 1
+      if (p >= 0.85) {
+        this.mode = 'top'
+        this.phaseIndex = 2
+        return this.armCue(m, sample.t, true)
+      }
+      if (p < 0.15 && this.buffer.length > 6) {
+        // voltou sem chegar ao topo: não conta repetição
+        this.resetBuffer()
+        this.mode = 'start'
+      }
+      return this.armCue(m, sample.t, false)
+    }
+
+    if (this.mode === 'top') {
+      this.phaseIndex = 2
+      if (p < 0.7) {
+        this.mode = 'return'
+        this.phaseIndex = 3
+      }
+      return this.armCue(m, sample.t, true)
+    }
+
+    // descida
+    this.phaseIndex = 3
+    const cue = this.armCue(m, sample.t, false)
+    if (p <= this.armBottomP()) {
+      this.finishRep(sample.t)
+      this.mode = 'start'
+    }
+    return cue
+  }
+
+  /** Progresso em que o braço conta como de volta à posição de saída. */
+  private armBottomP(): number {
+    if (this.exercise === 'curl') return 0.06
+    if (this.exercise === 'lateralraise') return 0.15
+    return 0.1
+  }
+
+  private armCue(m: FrameMetrics, t: number, atTop: boolean): string | null {
+    if (this.exercise === 'curl') {
+      if (m.torsoLean > 20) return this.tryCue('levanta o peito', 'torso', t)
+      if (Math.abs(m.elbowOverShoulder) > 0.4) return this.tryCue('cotovelo parado', 'elbow', t)
+      if (atTop && m.elbowAngle > 72) return this.tryCue('encolhe mais o braço', 'range', t)
+      return null
+    }
+    if (this.exercise === 'lateralraise') {
+      if (m.torsoLean > 18) return this.tryCue('tronco firme', 'torso', t)
+      if (atTop && m.armElevation > 108) return this.tryCue('sobe até o ombro', 'height', t)
+      if (atTop && m.armElevation < 35) return this.tryCue('não passa do ombro', 'above', t)
+      return null
+    }
+    if (m.torsoLean > 22) return this.tryCue('não joga o tronco', 'torso', t)
+    if (atTop && m.wristAboveShoulder < 1) return this.tryCue('estica o braço', 'lockout', t)
+    if (atTop && Math.abs(m.wristOverShoulder) > 0.35) return this.tryCue('braço na vertical', 'vertical', t)
+    return null
+  }
+
   private update(m: FrameMetrics, cue: string | null, newRep: RepEvaluation | null = null): EngineUpdate {
     const active = this.provisional(false)
     const base = this.exercise === 'deadlift' ? this.floorRef : this.rackRef
@@ -391,9 +516,13 @@ export class WorkoutEngine {
     const progress =
       this.exercise === 'squat'
         ? clamp((152 - m.kneeAngle) / 62, 0, 1)
-        : Number.isFinite(base)
-          ? clamp((m.barHeight - base) / Math.max(0.05, top - base), 0, 1)
-          : 0
+        : isArmExercise(this.exercise)
+          ? this.buffer.length > 0
+            ? armProgress(this.exercise, m)
+            : 0
+          : Number.isFinite(base)
+            ? clamp((m.barHeight - base) / Math.max(0.05, top - base), 0, 1)
+            : 0
     const last = this.lastRep
     const checks = active?.checks ?? last?.checks ?? []
     const score = active ? active.score : (last?.score ?? null)
