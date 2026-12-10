@@ -23,6 +23,7 @@ function num(value: number, digits: number): string {
 
 export default function LiveScreen({ exercise, onExit, onFinish }: Props) {
   const spec = EXERCISES[exercise]
+  const isArm = exercise === 'curl' || exercise === 'lateralraise' || exercise === 'dumbbellpress'
   const [engine] = useState(() => new WorkoutEngine(exercise))
   const [speaker] = useState(() => new VoiceCoach())
   const [ui, setUi] = useState<EngineUpdate | null>(null)
@@ -373,14 +374,18 @@ export default function LiveScreen({ exercise, onExit, onFinish }: Props) {
             </strong>
           </div>
           <div className="metric">
-            <span className="label">{exercise === 'squat' ? 'DESCIDA' : 'PUXADA / IMPULSO'}</span>
+            <span className="label">
+              {exercise === 'squat' ? 'DESCIDA' : isArm ? 'SUBIDA' : 'PUXADA / IMPULSO'}
+            </span>
             <strong>
               {ui ? num(ui.activeTimings.loweringS, 1) : '0,0'}
               <small> s</small>
             </strong>
           </div>
           <div className="metric">
-            <span className="label">{exercise === 'squat' ? 'SUBIDA' : 'RETORNO'}</span>
+            <span className="label">
+              {exercise === 'squat' ? 'SUBIDA' : isArm ? 'DESCIDA' : 'RETORNO'}
+            </span>
             <strong>
               {ui ? num(ui.activeTimings.raisingS, 1) : '0,0'}
               <small> s</small>
@@ -388,7 +393,7 @@ export default function LiveScreen({ exercise, onExit, onFinish }: Props) {
           </div>
         </div>
 
-        <Sparkline values={ui?.spark ?? []} label={spec.tracked === 'hip' ? 'ALTURA DO QUADRIL' : 'ALTURA DA BARRA'} />
+        <Sparkline values={ui?.spark ?? []} label={spec.sparkLabel} />
 
         <div className="live-block">
           <div className="live-block-head">
