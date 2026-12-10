@@ -105,8 +105,10 @@ function recommendationFor(fault: Fault, reps: RepEvaluation[], total: number, e
     case 'tempo':
       return `Tempo ${kindWord} em ${n} de ${total} reps (média de ${fmt(avg('tempo'), 1)} s). Use um metrônomo em 60 bpm e conte 2 segundos na fase lenta em 3 séries de 6.`
     case 'lockout':
-      return exercise === 'dumbbellpress'
-        ? `Travamento ${kindWord} em ${n} de ${total} reps (cotovelo médio de ${fmt(avg('lockout'))}° no topo). Baixe a carga e faça 3 séries de 8 esticando o braço por cima da cabeça.`
+      return exercise === 'dumbbellpress' || exercise === 'militarypress'
+        ? `Travamento ${kindWord} em ${n} de ${total} reps (punho médio de ${fmt(avg('lockout'), 2)} braço acima do ombro). Baixe a carga e faça 3 séries de 8 esticando o braço por cima da cabeça.`
+        : exercise === 'overheadtriceps'
+          ? `Travamento ${kindWord} em ${n} de ${total} reps (cotovelo médio de ${fmt(avg('lockout'))}° no topo). Reduza o peso e faça 3 séries de 10 esticando o braço por completo.`
         : `Travamento ${kindWord} em ${n} de ${total} reps. Termine cada rep em pé, com o quadril estendido, e faça 3 séries de 5 com pausa de 1 s no topo.`
     case 'range':
       return `Amplitude ${kindWord} em ${n} de ${total} reps (cotovelo mínimo de ${fmt(avg('range'))}°). Reduza o peso e faça 3 séries de 8 roscas completas, levando o halter perto do ombro.`
@@ -121,7 +123,27 @@ function recommendationFor(fault: Fault, reps: RepEvaluation[], total: number, e
     case 'elbow':
       return `Cotovelo ${kindWord} em ${n} de ${total} reps (${fmt(avg('elbow'))}° no topo). Mantenha uma dobra leve e fixa no cotovelo em 3 séries de 10.`
     case 'startDepth':
+      if (exercise === 'overheadtriceps') {
+        return `Descida ${kindWord} em ${n} de ${total} reps (cotovelo mínimo de ${fmt(avg('startDepth'))}°). Desça o halter atrás da cabeça em 3 séries de 8, sem mexer o cotovelo.`
+      }
+      if (exercise === 'militarypress') {
+        return `Descida ${kindWord} em ${n} de ${total} reps (punho mínimo de ${fmt(avg('startDepth'), 2)} braço acima do ombro). Desça o peso até o ombro em 3 séries de 8.`
+      }
       return `Descida ${kindWord} em ${n} de ${total} reps (cotovelo mínimo de ${fmt(avg('startDepth'))}°). Desça o halter até a altura da orelha em 3 séries de 8.`
+    case 'forward':
+      return `Braço ${kindWord} em ${n} de ${total} reps (punho a ${fmt(avg('forward'))}% do braço à frente do ombro). Suba os halteres pela frente do corpo, na linha do ombro, em 3 séries de 10.`
+    case 'close':
+      return `Halter ${kindWord} em ${n} de ${total} reps (punho a ${fmt(avg('close'))}% do braço à frente do ombro). Puxe os halteres raspando o tronco, com o cotovelo para o lado, em 3 séries de 10.`
+    case 'knee':
+      return `Impulso de perna ${kindWord} em ${n} de ${total} reps (joelho mínimo de ${fmt(avg('knee'))}°). Faça 3 séries de 8 em pé, com as pernas esticadas, sem dip.`
+    case 'hinge':
+      return `Dobradiça ${kindWord} em ${n} de ${total} reps (quadril mínimo de ${fmt(avg('hinge'))}°). Faça 3 séries de 8 empurrando o quadril para trás, com a canela parada.`
+    case 'drive':
+      return `Travamento ${kindWord} em ${n} de ${total} reps. Termine cada balanço em pé, com o quadril esticado, e faça 3 séries de 8 com pausa de 1 s no alto.`
+    case 'swingHeight':
+      return `Altura ${kindWord} em ${n} de ${total} reps (subida média de ${fmt(avg('swingHeight'), 2)} perna). Use um peso menor e leve o kettlebell até a altura do peito em 3 séries de 10.`
+    case 'arms':
+      return `Braço ${kindWord} em ${n} de ${total} reps (cotovelo médio de ${fmt(avg('arms'))}° no topo). Mantenha os braços esticados e deixe o quadril fazer o movimento em 3 séries de 10.`
     case 'hipStart':
       return `Saída do chão ${kindWord} em ${n} de ${total} reps (quadril médio de ${fmt(avg('hipStart'))}°). Faça 3 séries de 5 com pausa de 2 s no chão antes de puxar.`
     case 'back':
