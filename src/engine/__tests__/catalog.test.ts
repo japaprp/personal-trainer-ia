@@ -49,7 +49,7 @@ function still(): RepContext {
 
 describe('catálogo de exercícios', () => {
   it('tem 13 exercícios com fases e pesos somando 100', () => {
-    expect(IDS).toHaveLength(13)
+    expect(IDS).toHaveLength(15)
     for (const id of IDS) {
       const spec = EXERCISES[id]
       expect(spec.id).toBe(id)

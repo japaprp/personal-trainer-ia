@@ -33,6 +33,7 @@ export default function LiveScreen({ exercise, onExit, onFinish }: Props) {
     'overheadtriceps',
     'militarypress',
   ].includes(exercise)
+  const isFloor = exercise === 'pushup' || exercise === 'abdominal'
   const isKnee = exercise === 'squat' || exercise === 'lunge'
   const [engine] = useState(() => new WorkoutEngine(exercise))
   const [speaker] = useState(() => new VoiceCoach())
@@ -385,7 +386,7 @@ export default function LiveScreen({ exercise, onExit, onFinish }: Props) {
           </div>
           <div className="metric">
             <span className="label">
-              {isKnee ? 'DESCIDA' : isArm ? 'SUBIDA' : 'PUXADA / IMPULSO'}
+              {isKnee ? 'DESCIDA' : isArm || isFloor ? 'SUBIDA' : 'PUXADA / IMPULSO'}
             </span>
             <strong>
               {ui ? num(ui.activeTimings.loweringS, 1) : '0,0'}
@@ -394,7 +395,7 @@ export default function LiveScreen({ exercise, onExit, onFinish }: Props) {
           </div>
           <div className="metric">
             <span className="label">
-              {isKnee ? 'SUBIDA' : isArm ? 'DESCIDA' : 'RETORNO'}
+              {isKnee ? 'SUBIDA' : isArm || isFloor ? 'DESCIDA' : 'RETORNO'}
             </span>
             <strong>
               {ui ? num(ui.activeTimings.raisingS, 1) : '0,0'}
