@@ -118,6 +118,8 @@ export type ExerciseId =
   | 'militarypress'
   | 'lunge'
   | 'kettlebellswing'
+  | 'pushup'
+  | 'abdominal'
 
 export interface Quality {
   ok: boolean

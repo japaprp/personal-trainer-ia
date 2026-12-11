@@ -40,8 +40,9 @@ function qualityOf(landmarks: Landmarks, hips: number[], shoulders: number[], an
     return lm && lm.x > 0.01 && lm.x < 0.99 && lm.y > 0.01 && lm.y < 0.995
   })
   const bodyHeight =
-    Math.abs(
-      (landmarks[shoulders[0]]?.y ?? 0) - (landmarks[ankles[0]]?.y ?? 0),
+    Math.max(
+      Math.abs((landmarks[shoulders[0]]?.y ?? 0) - (landmarks[ankles[0]]?.y ?? 0)),
+      Math.abs((landmarks[shoulders[0]]?.x ?? 0) - (landmarks[ankles[0]]?.x ?? 0)),
     ) || 0
 
   if (!inFrame || vis < MIN_VISIBILITY) {
