@@ -647,6 +647,81 @@ export const EXERCISES: Record<ExerciseId, ExerciseSpec> = {
       },
     ],
   },
+  pushup: {
+    id: 'pushup',
+    name: 'Flexão de braço',
+    tagline: 'Peito e tríceps · no chão',
+    howTo:
+      'Apoie as mãos no chão na largura dos ombros, corpo reto da cabeça aos pés. Desça o peito quase tocando o chão e empurre até esticar os braços.',
+    phases: ['BRAÇOS ESTICADOS', 'DESCIDA', 'PEITO NO CHÃO', 'SUBIDA'],
+    tracked: 'hip',
+    sparkLabel: 'ALTURA DO QUADRIL',
+    tempoPhase: 'descida',
+    checks: [
+      {
+        id: 'depth',
+        label: 'Profundidade',
+        weight: 30,
+        reference: 'Cotovelo ≤ 100° no ponto mais baixo (peito quase no chão). Ref.: flexão completa.',
+        cue: 'desce mais',
+      },
+      {
+        id: 'lockout',
+        label: 'Braço esticado no topo',
+        weight: 20,
+        reference: 'Cotovelo ≥ 160° no topo. Ref.: extensão completa do braço.',
+        cue: 'estica o braço',
+      },
+      {
+        id: 'bodyLine',
+        label: 'Corpo reto',
+        weight: 30,
+        reference: 'Quadril entre 150° e 200° (corpo em linha reta, sem afundar o quadril). Ref.: prancha durante a flexão.',
+        cue: 'aperta o abdômen',
+      },
+      {
+        id: 'tempo',
+        label: 'Tempo de descida',
+        weight: 20,
+        reference: 'Descida entre 0,8 e 3,0 s. Ref.: fase excêntrica controlada.',
+        cue: 'mais devagar',
+      },
+    ],
+  },
+  abdominal: {
+    id: 'abdominal',
+    name: 'Abdominal',
+    tagline: 'Core · no chão',
+    howTo:
+      'Deite de costas, joelhos dobrados e pés no chão. Cruze os braços no peito. Suba o tronco em direção aos joelhos e desça devagar, sem tirar a lombar do chão.',
+    phases: ['DEITADO', 'SUBIDA', 'CONTRAÍDO', 'DESCIDA'],
+    tracked: 'wrist',
+    sparkLabel: 'ALTURA DO PUNHO',
+    tempoPhase: 'subida',
+    checks: [
+      {
+        id: 'range',
+        label: 'Amplitude',
+        weight: 50,
+        reference: 'Quadril ≤ 100° no ponto mais alto (tronco perto das coxas). Ref.: abdominal completo.',
+        cue: 'sobe mais o tronco',
+      },
+      {
+        id: 'return',
+        label: 'Volta ao chão',
+        weight: 25,
+        reference: 'Quadril ≥ 160° ao final da repetição (tronco de volta ao chão). Ref.: amplitude completa.',
+        cue: 'desce até o chão',
+      },
+      {
+        id: 'tempo',
+        label: 'Tempo de subida',
+        weight: 25,
+        reference: 'Subida entre 0,6 e 2,5 s. Ref.: fase concêntrica controlada.',
+        cue: 'sobe controlado',
+      },
+    ],
+  },
   kettlebellswing: {
     id: 'kettlebellswing',
     name: 'Balanço com kettlebell',
@@ -1131,6 +1206,53 @@ function kettlebellSwingChecks(ctx: RepContext): CheckOutcome[] {
   ]
 }
 
+/**
+ * Flexão de braço — faixas (vista de lado, corpo no chão):
+ * - Profundidade: cotovelo ≤ 100° no ponto baixo é ok; ≤ 120° é limite.
+ * - Travamento: cotovelo ≥ 160° no topo é ok; ≥ 150° é limite.
+ * - Corpo reto: quadril (ângulo ombro-quadril-joelho) entre 150° e 200° é ok;
+ *   desvio maior é limite. Ref.: prancha durante a flexão.
+ * - Tempo: descida entre 0,8 e 3,0 s ok; 0,5 a 4,0 s limite.
+ */
+function pushupChecks(ctx: RepContext): CheckOutcome[] {
+  const minElbow = Math.min(...ctx.samples.map((s) => s.m.elbowAngle))
+  const minHip = Math.min(...ctx.samples.map((s) => s.m.hipAngle))
+  const maxHipDeviation = Math.max(...ctx.samples.map((s) => Math.abs(s.m.hipAngle - 180)))
+  const peakElbow = ctx.peak.m.elbowAngle
+
+  const depth: CheckStatus = !ctx.final && ctx.samples.length < 4 ? 'pending' : minElbow <= 100 ? 'ok' : minElbow <= 120 ? 'warn' : 'error'
+  const lockout: CheckStatus = !ctx.final && ctx.samples.length < 4 ? 'pending' : peakElbow >= 160 ? 'ok' : peakElbow >= 150 ? 'warn' : 'error'
+  const bodyLine: CheckStatus = maxHipDeviation <= 20 ? 'ok' : maxHipDeviation <= 35 ? 'warn' : 'error'
+  const tempo: CheckStatus = !ctx.final ? 'pending' : band(ctx.loweringS, 0.8, 3, 0.5, 4)
+
+  return [
+    outcome('depth', depth, deg(minElbow)),
+    outcome('lockout', lockout, deg(peakElbow)),
+    outcome('bodyLine', bodyLine, `${Math.round(minHip)}°`),
+    outcome('tempo', tempo, `${round(ctx.loweringS, 1)} s`),
+  ]
+}
+
+/**
+ * Abdominal — faixas (deitado de costas):
+ * - Amplitude: quadril ≤ 100° no ponto mais alto é ok; ≤ 120° é limite.
+ * - Volta ao chão: quadril ≥ 160° ao final é ok; ≥ 145° é limite.
+ * - Tempo: subida entre 0,6 e 2,5 s ok; 0,4 a 3,5 s limite.
+ */
+function abdominalChecks(ctx: RepContext): CheckOutcome[] {
+  const minHip = Math.min(...ctx.samples.map((s) => s.m.hipAngle))
+
+  const range: CheckStatus = !ctx.final && ctx.samples.length < 4 ? 'pending' : minHip <= 100 ? 'ok' : minHip <= 120 ? 'warn' : 'error'
+  const ret: CheckStatus = !ctx.final ? 'pending' : ctx.end.m.hipAngle >= 160 ? 'ok' : ctx.end.m.hipAngle >= 145 ? 'warn' : 'error'
+  const tempo: CheckStatus = !ctx.final ? 'pending' : band(ctx.loweringS, 0.6, 2.5, 0.4, 3.5)
+
+  return [
+    outcome('range', range, deg(minHip)),
+    outcome('return', ret, deg(ctx.end.m.hipAngle)),
+    outcome('tempo', tempo, `${round(ctx.loweringS, 1)} s`),
+  ]
+}
+
 const EVALUATORS: Record<ExerciseId, (ctx: RepContext) => CheckOutcome[]> = {
   squat: squatChecks,
   deadlift: deadliftChecks,
@@ -1145,6 +1267,8 @@ const EVALUATORS: Record<ExerciseId, (ctx: RepContext) => CheckOutcome[]> = {
   militarypress: militaryPressChecks,
   lunge: lungeChecks,
   kettlebellswing: kettlebellSwingChecks,
+  pushup: pushupChecks,
+  abdominal: abdominalChecks,
 }
 
 export function scoreFromChecks(checks: CheckResult[], spec: ExerciseSpec): number {
@@ -1228,6 +1352,18 @@ export function variantOf(exercise: ExerciseId, reps: RepEvaluation[]): string {
     if (depth <= 105) return 'Afundo completo'
     if (depth <= 120) return 'Afundo na metade'
     return 'Afundo curto'
+  }
+  if (exercise === 'pushup') {
+    const depth = avg((r) => valueOf(r, 'depth'))
+    if (depth <= 100) return 'Flexão completa (peito no chão)'
+    if (depth <= 120) return 'Flexão na metade'
+    return 'Flexão curta'
+  }
+  if (exercise === 'abdominal') {
+    const range = avg((r) => valueOf(r, 'range'))
+    if (range <= 100) return 'Abdominal completo'
+    if (range <= 120) return 'Abdominal parcial'
+    return 'Abdominal curto'
   }
   if (exercise === 'kettlebellswing') {
     const rise = avg((r) => valueOf(r, 'swingHeight'))
