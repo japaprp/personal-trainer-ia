@@ -45,12 +45,19 @@ const ARM_EXERCISES: ExerciseId[] = [
 /** Exercícios com o joelho como medida principal (agachamento e afundo). */
 const KNEE_EXERCISES: ExerciseId[] = ['squat', 'lunge']
 
+/** Exercícios feitos no chão (flexão e abdominal). */
+const FLOOR_EXERCISES: ExerciseId[] = ['pushup', 'abdominal']
+
 function isArmExercise(exercise: ExerciseId): boolean {
   return ARM_EXERCISES.includes(exercise)
 }
 
 function isKneeExercise(exercise: ExerciseId): boolean {
   return KNEE_EXERCISES.includes(exercise)
+}
+
+function isFloorExercise(exercise: ExerciseId): boolean {
+  return FLOOR_EXERCISES.includes(exercise)
 }
 
 /** Balanceio com kettlebell: sobe e desce o peso, como o terra. */
@@ -72,6 +79,8 @@ function armProgress(exercise: ExerciseId, m: FrameMetrics): number {
   if (exercise === 'uprightrow') return clamp((m.wristAboveShoulder + 0.35) / 0.55, 0, 1)
   // Tríceps acima da cabeça: começa dobrado (~90°) e termina esticado (~175°).
   if (exercise === 'overheadtriceps') return clamp((m.elbowAngle - 90) / 85, 0, 1)
+  if (exercise === 'pushup') return clamp((160 - m.elbowAngle) / 70, 0, 1)
+  if (exercise === 'abdominal') return clamp((180 - m.hipAngle) / 90, 0, 1)
   return clamp((m.wristAboveShoulder - 0.2) / 1.15, 0, 1)
 }
 
@@ -123,7 +132,10 @@ function makeContext(samples: RepSample[], peakIndex: number, exercise: Exercise
         samples
           .slice(0, Math.max(1, peakIndex))
           .reduce((best, s) => (s.m.kneeAngle >= 152 ? s : best), samples[0])
-      : samples.reduce((best, s) => (s.m.barHeight < best.m.barHeight ? s : best), samples[0])
+      : isFloorExercise(exercise)
+        ? // ponto de saída = menor progresso antes do pico
+          samples.reduce((best, s) => (armProgress(exercise, s.m) < armProgress(exercise, best.m) ? s : best), samples[0])
+        : samples.reduce((best, s) => (s.m.barHeight < best.m.barHeight ? s : best), samples[0])
   const end = samples[samples.length - 1]
   return {
     samples,
@@ -521,6 +533,7 @@ export class WorkoutEngine {
     if (this.exercise === 'curl' || this.exercise === 'hammercurl') return 0.06
     if (this.exercise === 'lateralraise' || this.exercise === 'frontraise') return 0.15
     if (this.exercise === 'uprightrow') return 0.08
+    if (this.exercise === 'pushup' || this.exercise === 'abdominal') return 0.1
     return 0.1
   }
 
@@ -573,7 +586,7 @@ export class WorkoutEngine {
     const progress =
       isKneeExercise(this.exercise)
         ? clamp((152 - m.kneeAngle) / 62, 0, 1)
-        : isArmExercise(this.exercise)
+        : isArmExercise(this.exercise) || isFloorExercise(this.exercise)
           ? this.buffer.length > 0
             ? armProgress(this.exercise, m)
             : 0
