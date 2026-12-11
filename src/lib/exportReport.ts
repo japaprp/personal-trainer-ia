@@ -1,12 +1,3 @@
-/**
- * Download do relatório no próprio aparelho.
- *
- * - PNG: html-to-image rasteriza o nó A4 (ReportDocument) com o canvas do navegador.
- * - PDF: jsPDF + jspdf-autotable montam uma folha A4 em vetor, com quebra de página
- *   nas tabelas, para nada sair cortado.
- *
- * As duas bibliotecas vão no bundle; nenhuma rede é usada depois do carregamento.
- */
 import { toBlob } from 'html-to-image'
 import { jsPDF } from 'jspdf'
 import autoTable from 'jspdf-autotable'
@@ -28,6 +19,8 @@ const EXERCISE_SLUG: Record<string, string> = {
   militarypress: 'desenvolvimento-militar',
   lunge: 'afundo',
   kettlebellswing: 'balanco-kettlebell',
+  pushup: 'flexao',
+  abdominal: 'abdominal',
 }
 
 const FALLBACK_MESSAGE =
